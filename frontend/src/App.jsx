@@ -10,6 +10,7 @@ import InvoiceDocument from "./components/InvoiceDocument";
 import PipelineStepper from "./components/PipelineStepper";
 import StageInspector from "./components/StageInspector";
 import ErpDatabaseView from "./components/ErpDatabaseView";
+import PolicyStrip from "./components/PolicyStrip";
 
 function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -93,100 +94,78 @@ export default function App() {
         </div>
       )}
 
-      {activeTab === "database" ? (
+      {activeTab === "database" && (
         <main className="flex-1">
           <ErpDatabaseView />
         </main>
-      ) : (
-        <main
-          className={`flex-1 max-w-7xl w-full mx-auto p-6 space-y-5 ${activeTab !== "workbench" ? "hidden" : ""}`}
-        >
-          {walkthrough && (
-            <>
-              {/* Title + Policy Pill Strip + Stage Controls */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900">
-                    {walkthrough.title}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {walkthrough.subtitle}
-                  </p>
-                </div>
-
-                {/* Compact Policy Strip */}
-                <div className="hidden lg:flex items-center gap-3 bg-slate-50 border border-slate-200/80 px-3.5 py-1.5 rounded-xl text-[11px] text-slate-600">
-                  <span className="font-semibold text-slate-800 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    Policy:
-                  </span>
-                  <span>
-                    Tolerance{" "}
-                    <strong className="font-mono text-slate-800">
-                      ±2% / $50
-                    </strong>
-                  </span>
-                  <span className="text-slate-300">|</span>
-                  <span>
-                    Dupe Window{" "}
-                    <strong className="font-mono text-slate-800">30d</strong>
-                  </span>
-                  <span className="text-slate-300">|</span>
-                  <span>
-                    Min OCR{" "}
-                    <strong className="font-mono text-slate-800">80%</strong>
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setActiveStage((s) => Math.max(1, s - 1))}
-                    disabled={activeStage === 1}
-                    className="px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-50 border border-slate-300 rounded-xl disabled:opacity-40 cursor-pointer"
-                  >
-                    ← Prev
-                  </button>
-                  <button
-                    onClick={() => setActiveStage((s) => Math.min(4, s + 1))}
-                    disabled={activeStage === 4}
-                    className="px-3.5 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl disabled:opacity-40 cursor-pointer"
-                  >
-                    Next Stage →
-                  </button>
-                </div>
-              </div>
-
-              {/* 4-Stage Pipeline Stepper */}
-              <PipelineStepper
-                data={walkthrough}
-                activeStage={activeStage}
-                setActiveStage={setActiveStage}
-              />
-
-              {/* Split Pane: Left Document Preview | Right Stage X-Ray Inspector */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                <div className="lg:col-span-5">
-                  <InvoiceDocument
-                    extraction={walkthrough.stage_1_extraction}
-                    activeStage={activeStage}
-                    uploadedFileUrl={uploadedPdfUrl}
-                    hoveredField={hoveredField}
-                    setHoveredField={setHoveredField}
-                  />
-                </div>
-                <div className="lg:col-span-7">
-                  <StageInspector
-                    data={walkthrough}
-                    activeStage={activeStage}
-                    hoveredField={hoveredField}
-                    setHoveredField={setHoveredField}
-                  />
-                </div>
-              </div>
-            </>
-          )}
-        </main>
       )}
+      <main
+        className={`flex-1 max-w-7xl w-full mx-auto p-6 space-y-5 ${activeTab !== "workbench" ? "hidden" : ""}`}
+      >
+        {walkthrough && (
+          <>
+            {/* Title + Policy Pill Strip + Stage Controls */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  {walkthrough.title}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {walkthrough.subtitle}
+                </p>
+              </div>
+
+              {/* Hoverable Policy Strip */}
+              <PolicyStrip walkthrough={walkthrough} />
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setActiveStage((s) => Math.max(1, s - 1))}
+                  disabled={activeStage === 1}
+                  className="px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-50 border border-slate-300 rounded-xl disabled:opacity-40 cursor-pointer"
+                >
+                  ← Prev
+                </button>
+                <button
+                  onClick={() => setActiveStage((s) => Math.min(4, s + 1))}
+                  disabled={activeStage === 4}
+                  className="px-3.5 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl disabled:opacity-40 cursor-pointer"
+                >
+                  Next Stage →
+                </button>
+              </div>
+            </div>
+
+            {/* 4-Stage Pipeline Stepper */}
+            <PipelineStepper
+              data={walkthrough}
+              activeStage={activeStage}
+              setActiveStage={setActiveStage}
+            />
+
+            {/* Split Pane: Left Document Preview | Right Stage X-Ray Inspector */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-5">
+                <InvoiceDocument
+                  extraction={walkthrough.stage_1_extraction}
+                  activeStage={activeStage}
+                  uploadedFileUrl={uploadedPdfUrl}
+                  hoveredField={hoveredField}
+                  setHoveredField={setHoveredField}
+                />
+              </div>
+              <div className="lg:col-span-7">
+                <StageInspector
+                  data={walkthrough}
+                  activeStage={activeStage}
+                  hoveredField={hoveredField}
+                  setHoveredField={setHoveredField}
+                />
+              </div>
+            </div>
+          </>
+        )}
+      </main>
     </div>
   );
 }
