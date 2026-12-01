@@ -74,3 +74,22 @@ class InvoiceRecord(Base):
 
     vendor: Mapped["Vendor"] = relationship(back_populates="invoices")
     purchase_order: Mapped["PurchaseOrder | None"] = relationship(back_populates="invoices")
+
+
+class PipelineRun(Base):
+    """Audit log of every executed invoice run (both walkthroughs & live PDF uploads)."""
+    __tablename__ = "pipeline_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_source: Mapped[str] = mapped_column(String(20))          # "LIVE_UPLOAD" or "WALKTHROUGH"
+    file_or_scenario: Mapped[str] = mapped_column(String(160))
+    vendor_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    invoice_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    po_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    grand_total: Mapped[float] = mapped_column(Float, default=0.0)
+    currency: Mapped[str] = mapped_column(String(3), default="USD")
+    decision: Mapped[str] = mapped_column(String(20))            # AUTO_APPROVE, HOLD_FOR_REVIEW, REJECT
+    summary_headline: Mapped[str] = mapped_column(String(255))
+    total_duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    full_trace_json: Mapped[str] = mapped_column(Text)           # Serialized PipelineWalkthroughResponse
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

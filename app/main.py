@@ -5,8 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from sqlalchemy import select
-from app.models import InvoiceRecord, PurchaseOrder, Vendor
+from sqlalchemy import desc,select
+from app.models import InvoiceRecord, PurchaseOrder, Vendor,PipelineRun
 
 from app.config import settings
 from app.database import Base, SessionLocal, engine, get_db
@@ -48,6 +48,36 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def _record_pipeline_run(
+    db: Session,
+    run_source: str,
+    label: str,
+    result: PipelineWalkthroughResponse,
+) -> None:
+    s1 = result.stage_1_extraction
+    s2 = result.stage_2_validation
+    s3 = result.stage_3_po_matching
+    s4 = result.stage_4_decision
+
+    total_ms = s1.extraction_ms + s2.duration_ms + s3.duration_ms + s4.duration_ms
+
+    run_entry = PipelineRun(
+        run_source=run_source,
+        file_or_scenario=label,
+        vendor_name=str(s1.vendor_name.value) if s1.vendor_name.value else "Unknown",
+        invoice_number=str(s1.invoice_number.value) if s1.invoice_number.value else "MISSING",
+        po_number=s3.matched_po_number or (str(s1.po_number.value) if s1.po_number.value else None),
+        grand_total=float(s1.grand_total.value or 0.0),
+        currency=str(s1.currency.value or "USD"),
+        decision=s4.decision,
+        summary_headline=s4.summary_headline,
+        total_duration_ms=total_ms,
+        full_trace_json=result.model_dump_json(),
+    )
+    db.add(run_entry)
+    db.commit()
 
 
 def execute_stage_2_validation(extraction: ExtractionPayload) -> ValidationStageResult:
@@ -294,7 +324,7 @@ def run_walkthrough(scenario_id: str, db: Session = Depends(get_db)):
 
     decision = execute_stage_4_reasoning(extraction, validation, po_match)
 
-    return PipelineWalkthroughResponse(
+    response_obj= PipelineWalkthroughResponse(
         scenario_id=scenario_id,
         title=fixture["title"],
         subtitle=fixture["subtitle"],
@@ -304,6 +334,10 @@ def run_walkthrough(scenario_id: str, db: Session = Depends(get_db)):
         stage_3_po_matching=po_match,
         stage_4_decision=decision,
     )
+    _record_pipeline_run(db,"WALKTHROUGH",fixture["title"],response_obj)
+
+
+    return response_obj
 
 
 @app.post("/api/analyze-pdf", response_model=PipelineWalkthroughResponse)
@@ -347,7 +381,7 @@ async def analyze_uploaded_pdf(file: UploadFile = File(...), db: Session = Depen
     except Exception:
         decision = execute_stage_4_reasoning(extraction, validation, po_match)
 
-    return PipelineWalkthroughResponse(
+    response_obj= PipelineWalkthroughResponse(
         scenario_id=f"live-{file.filename}",
         title=f"Live Upload: {file.filename}",
         subtitle=f"{extraction.source_type} • Processed live with {settings.LLM_TEXT_MODEL}",
@@ -357,6 +391,8 @@ async def analyze_uploaded_pdf(file: UploadFile = File(...), db: Session = Depen
         stage_3_po_matching=po_match,
         stage_4_decision=decision,
     )
+    _record_pipeline_run(db,"LIVE_UPLOAD",file.filename,response_obj)
+    return response_obj
 
 
 @app.get("/api/erp-state")
@@ -415,3 +451,52 @@ def get_erp_database_state(db: Session = Depends(get_db)):
             for inv in invoices
         ],
     }
+
+@app.get("/api/runs")
+def list_past_runs(limit: int = 50, db: Session = Depends(get_db)):
+    """Returns summary KPIs and recent execution history for the Past Runs Dashboard."""
+    runs = db.scalars(select(PipelineRun).order_by(desc(PipelineRun.id)).limit(limit)).all()
+
+    total = len(runs)
+    approved = sum(1 for r in runs if r.decision == "AUTO_APPROVE")
+    held = sum(1 for r in runs if r.decision == "HOLD_FOR_REVIEW")
+    rejected = sum(1 for r in runs if r.decision == "REJECT")
+    avg_ms = int(sum(r.total_duration_ms for r in runs) / total) if total else 0
+
+    return {
+        "metrics": {
+            "total_runs": total,
+            "auto_approved": approved,
+            "held_for_review": held,
+            "rejected": rejected,
+            "avg_latency_ms": avg_ms,
+        },
+        "runs": [
+            {
+                "id": r.id,
+                "run_source": r.run_source,
+                "file_or_scenario": r.file_or_scenario,
+                "vendor_name": r.vendor_name,
+                "invoice_number": r.invoice_number,
+                "po_number": r.po_number,
+                "grand_total": r.grand_total,
+                "currency": r.currency,
+                "decision": r.decision,
+                "summary_headline": r.summary_headline,
+                "total_duration_ms": r.total_duration_ms,
+                "created_at": r.created_at.isoformat() + "Z",
+            }
+            for r in runs
+        ],
+    }
+
+
+@app.get("/api/runs/{run_id}", response_model=PipelineWalkthroughResponse)
+def get_past_run_trace(run_id: int, db: Session = Depends(get_db)):
+    """Rehydrates a historical run so the user can inspect all 4 stages in the workbench."""
+    run = db.scalar(select(PipelineRun).where(PipelineRun.id == run_id))
+    if not run:
+        raise HTTPException(status_code=404, detail="Run record not found")
+    return PipelineWalkthroughResponse.model_validate_json(run.full_trace_json)
+
+

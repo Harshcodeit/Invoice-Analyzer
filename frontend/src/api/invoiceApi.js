@@ -32,3 +32,15 @@ export async function fetchErpState() {
   if (!res.ok) throw new Error("Failed to load SQLAlchemy ERP database");
   return res.json();
 }
+
+export async function fetchPastRuns() {
+  const res = await fetch(`${API_BASE}/api/runs`);
+  if (!res.ok) throw new Error("Failed to load past runs");
+  return res.json();
+}
+
+export async function fetchRunById(runId) {
+  const res = await fetch(`${API_BASE}/api/runs/${runId}`);
+  if (!res.ok) throw new Error(`Failed to load run #${runId}`);
+  return res.json();
+}

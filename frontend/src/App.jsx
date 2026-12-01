@@ -4,6 +4,7 @@ import {
   fetchScenarios,
   fetchWalkthrough,
   uploadAndAnalyzePdf,
+  fetchRunById,
 } from "./api/invoiceApi";
 import HeaderBar from "./components/HeaderBar";
 import InvoiceDocument from "./components/InvoiceDocument";
@@ -11,6 +12,7 @@ import PipelineStepper from "./components/PipelineStepper";
 import StageInspector from "./components/StageInspector";
 import ErpDatabaseView from "./components/ErpDatabaseView";
 import PolicyStrip from "./components/PolicyStrip";
+import PastRunsDashboard from "./components/PastRunsDashboard";
 
 function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -74,6 +76,19 @@ export default function App() {
       setIsUploading(false);
     }
   };
+  const inspectPastRun = async (runId) => {
+    setErrorMsg("");
+    setUploadedPdfUrl(null);
+    setSelectedScenarioId("");
+    try {
+      const trace = await fetchRunById(runId);
+      setWalkthrough(trace);
+      setActiveStage(4); // Jump straight to decision (user can click back through 1-4)
+      setActiveTab("workbench");
+    } catch (err) {
+      setErrorMsg(err.message);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col">
@@ -92,6 +107,12 @@ export default function App() {
         <div className="bg-rose-600 text-white text-xs px-6 py-2 font-medium">
           Error: {errorMsg}
         </div>
+      )}
+
+      {activeTab === "runs" && (
+        <main className="flex-1">
+          <PastRunsDashboard onInspectRun={inspectPastRun} />
+        </main>
       )}
 
       {activeTab === "database" && (

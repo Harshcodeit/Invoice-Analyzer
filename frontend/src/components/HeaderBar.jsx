@@ -1,95 +1,4 @@
-// import { Database, FileCheck2, Upload, Loader2 } from "lucide-react";
-// import { useRef } from "react";
-
-// export default function HeaderBar({
-//   activeTab,
-//   setActiveTab,
-//   onUploadPdf,
-//   isUploading,
-// }) {
-//   const fileInputRef = useRef(null);
-
-//   const handleFileChange = (e) => {
-//     const file = e.target.files?.[0];
-//     if (file) {
-//       onUploadPdf(file);
-//       e.target.value = "";
-//     }
-//   };
-
-//   return (
-//     <header className="bg-slate-900 text-white border-b border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-//       <div className="flex items-center gap-3">
-//         <div className="bg-indigo-600 p-2 rounded-lg">
-//           <FileCheck2 className="w-5 h-5 text-white" />
-//         </div>
-//         <div>
-//           <h1 className="font-semibold text-base tracking-tight">
-//             GlassBox AP
-//           </h1>
-//           <p className="text-xs text-slate-400">
-//             PDF-to-Decision Invoice Intelligence Walkthrough
-//           </p>
-//         </div>
-//       </div>
-
-//       {/* Navigation Tabs */}
-//       <nav className="flex items-center bg-slate-800 p-1 rounded-lg text-sm">
-//         <button
-//           onClick={() => setActiveTab("workbench")}
-//           className={`px-3.5 py-1.5 rounded-md font-medium transition ${
-//             activeTab === "workbench"
-//               ? "bg-indigo-600 text-white shadow-sm"
-//               : "text-slate-300 hover:text-white"
-//           }`}
-//         >
-//           Pipeline Workbench
-//         </button>
-//         <button
-//           onClick={() => setActiveTab("database")}
-//           className={`px-3.5 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition ${
-//             activeTab === "database"
-//               ? "bg-indigo-600 text-white shadow-sm"
-//               : "text-slate-300 hover:text-white"
-//           }`}
-//         >
-//           <Database className="w-4 h-4" />
-//           SQLAlchemy ERP Tables
-//         </button>
-//       </nav>
-
-//       {/* Live PDF Upload CTA */}
-//       <div>
-//         <input
-//           ref={fileInputRef}
-//           type="file"
-//           accept=".pdf"
-//           onChange={handleFileChange}
-//           className="hidden"
-//         />
-//         <button
-//           onClick={() => fileInputRef.current?.click()}
-//           disabled={isUploading}
-//           className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-2 transition cursor-pointer"
-//         >
-//           {isUploading ? (
-//             <>
-//               <Loader2 className="w-4 h-4 animate-spin" />
-//               Running Groq + SQLAlchemy...
-//             </>
-//           ) : (
-//             <>
-//               <Upload className="w-4 h-4" />
-//               Upload Live PDF
-//             </>
-//           )}
-//         </button>
-//       </div>
-//     </header>
-//   );
-// }
-
-import { Database, FileCheck2, Upload, Loader2 } from "lucide-react";
+import { Database, FileCheck2, Upload, Loader2, History } from "lucide-react";
 import { useRef } from "react";
 import ScenarioDropdown from "./ScenarioDropdown";
 
@@ -164,6 +73,17 @@ export default function HeaderBar({
           >
             <Database className="w-3.5 h-3.5" />
             ERP Database
+          </button>
+          <button
+            onClick={() => setActiveTab("runs")}
+            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition cursor-pointer ${
+              activeTab === "runs"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <History className="w-3.5 h-3.5" />
+            Past Runs
           </button>
         </nav>
 
